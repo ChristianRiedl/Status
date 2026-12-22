@@ -1,7 +1,12 @@
 <script setup lang="ts">
-    import { computed } from 'vue';
+    import { computed, ref, reactive, inject } from 'vue';
     import type { ITopic } from "../interfaces";
+    import type { IProcessCpu, ILoggerService } from "@christianriedl/logger";
     import type { Dictionary } from '@christianriedl/utils';
+    import { getLoggerServicesSymbol } from "@christianriedl/logger";
+
+    const getLoggerServices = inject(getLoggerServicesSymbol)!;
+    const loggerService = getLoggerServices()[0];   // Smarthome Logger
 
     const props = defineProps<{ values: Dictionary<string> }>();
     const emits = defineEmits<{ (e: 'goto', target:string): void }>();
@@ -27,6 +32,7 @@
         : 'OFFLINE');
     const nasdisks = computed(() => nasok.value ? `${props.values["HomeNetwork.RIC-NAS.Info"]}` : 'OFFLINE');
     const nasdiskused = computed(() => nasok.value ? `DISK USED ${props.values["HomeNetwork.RIC-NAS.LogFilesSize"]} %` : 'OFFLINE');
+    const nascpuTemperatures = computed(() => nasok.value ? nasCpuTemperatures(props.values["HomeNetwork.RIC-NAS.Temperatures"]) : 'OFFLINE');
     const nasdriveTemperatures = computed(() => nasok.value ? nasDriveTemperatures(props.values["HomeNetwork.RIC-NAS.DriveTemperatures"]) : 'OFFLINE');
 
     const piokW = computed(() => props.values["HomeNetwork.RICPI1.On"] == 'True');
@@ -44,11 +50,25 @@
                                 );
     const climaText = computed(() => `${props.values["FritzBox.FritzSwitch_4.Power"]} W`);
     const tvText = computed(() => `TV - ${Math.round(Number(props.values["FritzBox.FritzSwitch_1.Power"]))} W`);
+    const processesVisible = ref(false);
+    const processes = reactive<IProcessCpu[]>([]);
+    let eventSource: EventSource;
                                     
     function goto (target: string) {
         emits ('goto', target);
     }
-    function nasDriveTemperatures(temp: string) {
+    function showProcesses(showWS: boolean) {
+        eventSource = loggerService.getProcessesSse(processes, 20, showWS, 1000);
+        processesVisible.value = true;
+    }
+    function closeProcesses() {
+        if (eventSource)
+            eventSource.close();
+    }
+    function nasCpuTemperatures(temp: string) : string {
+        return temp + ' °C';
+    }
+    function nasDriveTemperatures(temp: string) : string {
         //Drive 1: 30, Drive 2: 30, M.2 Drive 1: 42, M.2 Drive 2: 43
         const arr = temp.split(',');
         for (let i = 0; i < arr.length; i++) {
@@ -76,6 +96,15 @@
           <text id="text-5" class="textsmall anchorend" :class="{ colorok: serverok, colorbad: !serverok}" x="670" y="80">{{driveTemperatures + " °C"}}</text>
           <text id="text-6" class="textsmall anchorend" :class="{ colorok: serverok, colorbad: !serverok}" x="670" y="90">{{temperatures + " °C"}}</text>
           <text id="text-7" class="textsmall anchorend" :class="{ colorok: serverok, colorbad: !serverok}" x="670" y="100">{{fans + " /min"}}</text>
+          <g>
+              <rect x="430" y="70" width="70" height="15" class="bgservice blueborder" @click="showProcesses(false)" />
+              <text class="textsmall colorblack" x="440" y="80" @click="showProcesses(false)">Proc by CPU</text>
+          </g>
+          <g>
+              <rect x="430" y="90" width="70" height="15" class="bgservice blueborder" @click="showProcesses(true)" />
+              <text class="textsmall colorblack" x="440" y="100" @click="showProcesses(true)">Proc by WS</text>
+          </g>
+
           <g>
               <rect x="430" y="110" width="240" height="60" class="bgservice" :class="{ bgservicebad: props.values['LOGGER.SmartHome'] != 'true'}" />
               <text class="textbold colorblack" x="440" y="130">Smarthome-Service</text>
@@ -133,16 +162,17 @@
           <text class="textnormal anchormiddle" x="230" y="290" @click="goto('http://192.168.1.222/')">Webcam WZ</text>
       </g>
       <g>
-          <rect x="170" y="310" width="120" height="30" class="bgdevice" />
+          <rect x="170" y="310" width="120" height="40" class="bgdevice" />
           <text class="textnormal anchormiddle colorblack" x="230" y="330" :class="{ colorok: props.values['HomeNetwork.SamsungTV.On'] == 'True'}">{{tvText}}</text>
       </g>
       <g>
-          <rect x="300" y="40" width="110" height="70" class="bgdevice blueborder" :class="{ bgdevicebad: !nasok}" @click="goto('http://ric-nas:5000/')"/>
-          <text class="textbold" x="310" y="60">RICNAS</text>
+          <rect x="300" y="40" width="110" height="100" class="bgdevice blueborder" :class="{ bgdevicebad: !nasok}" @click="goto('http://ric-nas:5000/')" />
+          <text class="textbold" x="310" y="60" @click="goto('http://ric-nas:5000/')">RICNAS</text>
           <text id="text-13" class="textsmall anchorend" :class="{ colorok: nasok, colorbad: !nasok}" x="400" y="75">{{nas}}</text>
           <text id="text-14" class="textsmall anchorend" :class="{ colorok: nasok, colorbad: !nasok}" x="400" y="85">{{nasdisks}}</text>
-          <text id="text-15" class="textsmall anchorend" :class="{ colorok: nasok, colorbad: !nasok}" x="400" y="95">{{nasdriveTemperatures}}</text>
-          <text id="text-16" class="textsmall anchorend" :class="{ colorok: nasok, colorbad: !nasok}" x="400" y="105">{{nasdiskused}}</text>
+          <text id="text-15" class="textsmall anchorend" :class="{ colorok: nasok, colorbad: !nasok}" x="400" y="95">{{nascpuTemperatures}}</text>
+          <text id="text-16" class="textsmall anchorend" :class="{ colorok: nasok, colorbad: !nasok}" x="400" y="105">{{nasdriveTemperatures}}</text>
+          <text id="text-17" class="textsmall anchorend" :class="{ colorok: nasok, colorbad: !nasok}" x="400" y="115">{{nasdiskused}}</text>
       </g>
       <g>
           <rect x="300" y="310" width="110" height="40" class="bgdevice" />
@@ -169,6 +199,24 @@
     </g>
   </g>
 </svg>
+<v-dialog v-model="processesVisible" width="60%" height="60%" @afterLeave="closeProcesses">
+    <v-container class="processes">
+        <v-row dense class="textbold">
+            <v-col cols="2">PID</v-col>
+            <v-col cols="3">Name</v-col>
+            <v-col cols="2">CPU %</v-col>
+            <v-col cols="2">CPU total</v-col>
+            <v-col cols="3">Workingset Mb</v-col>
+        </v-row>
+        <v-row dense v-for="(proc, index) in processes" :key="index">
+            <v-col cols="2">{{proc.pid}}</v-col>
+            <v-col cols="3">{{proc.name}}</v-col>
+            <v-col cols="2">{{proc.cpuPercent}}</v-col>
+            <v-col cols="2">{{proc.totalCpuStr}}</v-col>
+            <v-col cols="3">{{Math.round(proc.workingSetBytes / 1000000)}}</v-col>
+        </v-row>
+    </v-container>
+</v-dialog>
 </template>
 
 <style scoped>
@@ -225,5 +273,10 @@
     .blueborder {
         stroke: blue;
         stroke-width: 1px;
+    }
+    .processes {
+        font-family: Arial;
+        font-size: 9px;
+        background-color: darkslateblue;
     }
 </style>

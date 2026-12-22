@@ -6,7 +6,7 @@
     import type { IAppConfig, Dictionary } from '@christianriedl/utils';
     import { sensorsStateSymbol } from '@christianriedl/smarthome';
     import type { SmartHomeService, IValueSelection } from '@christianriedl/smarthome';
-    import { getMediaBinSymbol } from '@christianriedl/media';
+    import { getMediaSymbol } from '@christianriedl/media';
     import type { IMediaService } from '@christianriedl/media';
     import { LoggerService, getLoggerServicesSymbol } from "@christianriedl/logger";
     import type { ILoggerService } from "@christianriedl/logger";
@@ -18,7 +18,7 @@
 
     const authorize = inject(authorizeSymbol)!;
     const appConfig = inject(appConfigSymbol)!;
-    const getMediaService = inject(getMediaBinSymbol)!;
+    const getMediaService = inject(getMediaSymbol)!;
     const mediaService = getMediaService();
     const smarthomeService = inject(sensorsStateSymbol)! as SmartHomeService;
     const getLoggerServices = inject(getLoggerServicesSymbol)!;
@@ -48,7 +48,7 @@
 
     const sensors: IValueSelection[] = [
         { deviceName: "HomeNetwork", sensorName: "RICSRV2019", valueNames: ["On", "TotalCPU", "TotalMemory", "Info", "Fans", "Temperatures", "DriveTemperatures" ] },
-        { deviceName: "HomeNetwork", sensorName: "RIC-NAS", valueNames: ["On", "TotalCPU", "TotalMemory", "ErrorCount", "Info", "LogFilesSize", "DriveTemperatures"] },
+        { deviceName: "HomeNetwork", sensorName: "RIC-NAS", valueNames: ["On", "TotalCPU", "TotalMemory", "ErrorCount", "Info", "LogFilesSize", "Temperatures", "DriveTemperatures"] },
         { deviceName: "HomeNetwork", sensorName: "RICPI1", valueNames: ["On", "TotalCPU", "TotalMemory" ] },
         { deviceName: "HomeNetwork", sensorName: "OOEPI", valueNames: ["On", "TotalCPU", "TotalMemory" ] },
         { deviceName: "HomeMatic", sensorName: "HomeMatic", valueNames: ["OK" ] },

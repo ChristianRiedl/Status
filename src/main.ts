@@ -7,7 +7,7 @@ import { Rest, OAuth, Authorize, DummyOAuth, authorizeSymbol } from "@christianr
 import { LoggerService, getLoggerServicesSymbol } from "@christianriedl/logger";
 import type { ILoggerService } from "@christianriedl/logger";
 import { SmartHomeService, SmartHomeDb, sensorsStateSymbol, sensorCommandsSymbol } from '@christianriedl/smarthome';
-import { MediaServiceBin, getMediaBinSymbol } from '@christianriedl/media';
+import { MediaServiceBin, getMediaSymbol } from '@christianriedl/media';
 
 import App from './App.vue';
 
@@ -45,7 +45,7 @@ const smartHomeService = new SmartHomeService(smartHomeRest, smartHomeDb, statis
 const mediaStorage = new LocalStorage(root + "_media");   // Collision with smarthome oauth !!!!
 const mediaOAuth = new OAuth(accessTokenUrl, mode, mediaStorage, loggerDefault, "media", "media_service", authorize.secretMedia);
 const mediaRest = new Rest(mediaUrl, mode, mediaOAuth, loggerDefault, logRestError);
-const mediaService = new MediaServiceBin(mediaRest, appConfig.user, statistics, false, 0, loggerDefault);
+const mediaService = new MediaServiceBin(mediaRest, appConfig.user, statistics, false, false, 0, loggerDefault);
 
 // LoggerService
 const loggerServices: ILoggerService[] = [];
@@ -77,7 +77,7 @@ app.provide(appConfigSymbol, appConfig);
 app.provide(authorizeSymbol, authorize);
 app.provide(sensorsStateSymbol, smartHomeService);
 app.provide(sensorCommandsSymbol, smartHomeService);
-app.provide(getMediaBinSymbol, () => mediaService);
+app.provide(getMediaSymbol, () => mediaService);
 app.provide(getLoggerServicesSymbol, () => loggerServices);
 
 app.provide("birdAppRest", birdAppRest);
